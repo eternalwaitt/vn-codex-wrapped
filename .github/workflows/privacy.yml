@@ -1,0 +1,49 @@
+name: privacy-check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        node: ['22.15.0', '24', '26']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node scripts/privacy-check.mjs
+      - run: node --test tests/wrapped.test.mjs tests/open-report.test.mjs tests/usage-benchmark.test.mjs
+  browser:
+    name: ${{ matrix.browser }} / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            browser: chromium
+          - os: ubuntu-latest
+            browser: firefox
+          - os: macos-15-intel
+            browser: webkit
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Provide an audio output for the Linux runner
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci_output
+          pactl set-default-sink ci_output
+      - run: npx playwright test --project=${{ matrix.browser }}

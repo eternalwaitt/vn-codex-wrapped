@@ -1,0 +1,12 @@
+{
+  "name": "vn-codex-wrapped",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/wrapped.test.mjs tests/open-report.test.mjs tests/usage-benchmark.test.mjs",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
